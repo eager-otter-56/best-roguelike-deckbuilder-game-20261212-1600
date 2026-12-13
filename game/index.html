@@ -86,14 +86,13 @@ h1.title span{color:var(--ember)}
 .card.selected{outline:3px solid var(--ember);transform:translateY(-26px) scale(1.06)!important;z-index:9}
 .hand .card:hover{transform:translateY(-30px) scale(1.07);z-index:8}
 .card.big{width:196px;height:276px}.card.big .art{height:104px}.card.big .ctext{font-size:15px}.card.big .cname{font-size:18px}
-.card.mini{width:118px;height:166px}.card.mini .art{height:48px}.card.mini .ctext{font-size:11px}.card.mini .cname{font-size:12.5px;min-height:30px}
+.card.mini{width:118px;height:166px}.card.mini .art{height:48px}.card.mini .ctext{font-size:10.5px;line-height:1.25}.card.mini .cname{font-size:12.5px;min-height:30px}
 /* ---------- combat ---------- */
 .combat{height:100%;display:flex;flex-direction:column}
-.arena{flex:1;position:relative;min-height:0;background:
-  linear-gradient(180deg,transparent 62%,rgba(0,0,0,.45)),
-  repeating-linear-gradient(90deg,rgba(70,88,143,.13) 0 86px,rgba(0,0,0,.16) 86px 92px)}
+.arena{flex:1;position:relative;min-height:0;background:#0c101f;overflow:hidden}
+.backdrop{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 .shelfline{position:absolute;left:0;right:0;height:8px;background:linear-gradient(180deg,#4a3a20,#2c2110);box-shadow:0 3px 8px rgba(0,0,0,.6)}
-.fighter{position:absolute;bottom:14px;text-align:center;transition:transform .15s}
+.fighter{position:absolute;bottom:14px;text-align:center;transition:transform .15s;z-index:3}
 .fighter .fig{filter:drop-shadow(0 10px 14px rgba(0,0,0,.65))}
 .fighter.enemy{cursor:pointer}
 .fighter.enemy:hover .fig{filter:drop-shadow(0 0 16px rgba(255,122,47,.8))}
@@ -145,7 +144,7 @@ h1.title span{color:var(--ember)}
 .maphead .sub{color:var(--muted);font-size:13.5px}
 .mapbox{flex:1;position:relative;margin-top:6px;border-radius:14px;border:1px solid #3c4a78;overflow:hidden;
   background:radial-gradient(800px 420px at 50% 0%,rgba(255,122,47,.16),transparent 65%),linear-gradient(180deg,#182242,#101830 70%,#0c1226)}
-.mapbox svg.edges{position:absolute;inset:0;width:100%;height:100%}
+.mapbox svg.edges,.mapbox svg.mapbg{position:absolute;inset:0;width:100%;height:100%}
 .mnode{position:absolute;transform:translate(-50%,-50%);width:41px;height:41px;border-radius:50%;z-index:3;
   display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default;
   background:radial-gradient(circle at 35% 30%,#33457c,#1a2340);border:2px solid #5a6ea8;color:#dbe4ff;font-size:17px;
@@ -155,6 +154,11 @@ h1.title span{color:var(--ember)}
   background:radial-gradient(circle at 35% 30%,#7a3410,#3a1a08);color:#ffd9a0;box-shadow:0 0 26px rgba(255,122,47,.7)}
 .mnode.rest{border-color:var(--teal)}.mnode.shop{border-color:var(--gold);color:#ffe3b3}.mnode.treasure{border-color:var(--gold);color:var(--gold)}
 .mnode.event{border-color:var(--violet);color:#e6ccff}
+.mnode.combat{box-shadow:0 5px 14px rgba(0,0,0,.55),0 0 10px rgba(120,150,220,.28)}
+.mnode.elite{box-shadow:0 5px 14px rgba(0,0,0,.55),0 0 13px rgba(224,82,82,.45)}
+.mnode.rest{box-shadow:0 5px 14px rgba(0,0,0,.55),0 0 13px rgba(63,193,176,.42)}
+.mnode.shop,.mnode.treasure{box-shadow:0 5px 14px rgba(0,0,0,.55),0 0 13px rgba(232,182,76,.42)}
+.mnode.event{box-shadow:0 5px 14px rgba(0,0,0,.55),0 0 13px rgba(180,140,232,.45)}
 .mnode.visited{opacity:.45;filter:grayscale(.5)}
 .mnode.here{outline:3px solid #fff;opacity:1;filter:none;box-shadow:0 0 20px rgba(255,255,255,.6)}
 .mnode.reach{cursor:pointer;animation:flick 1.3s infinite;box-shadow:0 0 18px rgba(232,182,76,.75);border-color:var(--gold)}
