@@ -21,6 +21,10 @@ inline SVG/CSS drawn by the game's own code.
   with live counts. Click a card to play it; if it needs a target and several
   enemies stand, click the enemy next. Enemy **intents** show exact incoming
   damage, so every turn is a real decision: block it, kill first, or race.
+- **Ashfall meter:** exhausting a card adds 1 Ash, every kill adds 2. At 6 Ash
+  the meter ignites: +1 Energy and draw 1, then it resets. The combat HUD also
+  previews exact incoming damage against your Block, flags enemies one card
+  can kill (LETHAL), and tracks the route to the boss.
 - **Statuses:** *Scorched* foes take +50% damage, *Dampened* foes deal −25%,
   *Brittle* foes gain −25% Block. *Might* adds damage, *Ward* adds Block.
 - **Growth:** victory offers 1-of-3 cards plus gold (skippable). Elites and
@@ -48,7 +52,7 @@ inline SVG/CSS drawn by the game's own code.
 - `game/src/main.js` — DOM rendering, input, screens, and `?shot=` states
   (`cover`, `map`, `reward`, `boss`) used for the screenshots, `?seed=` for
   reproducible runs
-- `tests/core.test.mjs` — `node --test tests/core.test.mjs` (12 tests: deck
+- `tests/core.test.mjs` — `node --test tests/core.test.mjs` (14 tests: ashfall meter, incoming/lethal math, deck
   draw/discard, energy, damage/block/status math, enemy intents, map
   reachability, full simulated run)
 - `main.ts` — hands the game in: copies `game/` + `screenshots/` to

@@ -9,7 +9,7 @@ const SHOT = params.get('shot');
 const SEED = parseInt(params.get('seed') || '0', 10) || (Math.floor(Math.random() * 1e9) + 1);
 
 const S = { screen: 'title', run: null, combat: null, overlay: null, selected: -1,
-  reward: null, shop: null, event: null, treasure: null, nodeKind: null, toast: '', fixedTime: null, endStats: null };
+  reward: null, shop: null, event: null, treasure: null, nodeKind: null, toast: '', fixedTime: null, endStats: null, floaters: [] };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function fmtTime(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
@@ -305,7 +305,7 @@ function titleHTML() {
     <div style="color:var(--muted);font-size:14px;max-width:760px;line-height:1.55">
       <b style="color:var(--parch2)">How to play:</b> pick a glowing room on the map. In combat you have <b>3 Energy</b> and a hand of 5 —
       click a card (then an enemy, if it needs a target). Enemy <b>intents</b> show exact damage: block it, or kill first.
-      <b>Scorched</b> foes take +50% damage, <b>Dampened</b> foes deal −25%, <b>Brittle</b> foes block −25%.
+      <b>Ashfall:</b> exhaust +1, kill +2 — at 6 it ignites for +1 Energy and a draw. <b>Scorched</b> foes take +50% damage, <b>Dampened</b> foes deal −25%, <b>Brittle</b> foes block −25%.
       Rest to heal or upgrade, shop to grow lean, and beat each act's boss on floor 15. Keys: <b>1–9</b> play card · <b>E</b> end turn · <b>D</b> deck.</div>
   </div>`;
 }
@@ -371,7 +371,7 @@ function combatHTML() {
     const ai = alive.indexOf(e);
     const pct = Math.max(0, Math.round(100 * e.hp / e.maxHp));
     return `<div class="fighter enemy ${S.selected >= 0 ? 'targeted' : ''}" data-act="enemy" data-i="${i}" style="left:${enemyPos[ai]}%;transform:translateX(-50%)">
-      ${intentHTML(e)}${enemyFig(e, isBoss)}
+      ${intentHTML(e)}${C.lethalFor(c, e) ? '<div class="lethaltag">☠ LETHAL</div>' : ''}${enemyFig(e, isBoss)}
       <div><div class="nameplate"><div class="nm">${esc(e.name)}</div>
       ${e.def.title ? `<div class="sub">${esc(e.def.title)}</div>` : ''}
       <div class="ehp"><i style="width:${pct}%"></i><b>${e.hp} / ${e.maxHp} HP</b></div>
@@ -382,9 +382,25 @@ function combatHTML() {
     .filter(([k]) => c.powers[k] > 0).map(([k, lab]) => `<span class="badge might">${lab} +${c.powers[k]}</span>`).join('');
   const hand = c.hand.map((inst, i) => cardHTML(inst, { act: 'card', i, energy: c.energy, selected: S.selected === i })).join('');
   const kindLab = isBoss ? '♛ BOSS' : c.kind === 'elite' ? '☠ ELITE' : '⚔ COMBAT';
+  const ash = c.ash || 0;
+  const pips = Array.from({ length: C.ASH_MAX }, (_, i) => `<span class="pip ${i < ash ? 'lit' : ''}"></span>`).join('');
+  const meter = `<div class="ashmeter"><span class="ashlab">♨ ASHFALL</span><span class="pips">${pips}</span>` +
+    `<b>${ash}/${C.ASH_MAX}</b><span class="ashhint">exhaust +1 · kill +2 → ignite: +1 ⚡, draw 1</span></div>`;
+  const inc = C.incomingDamage(c), loss = Math.max(0, inc - p.block);
+  const incoming = inc === 0
+    ? `<div class="incoming safe">✓ NO ATTACK INCOMING — free turn</div>`
+    : loss === 0
+      ? `<div class="incoming safe">⚔ INCOMING ${inc} · YOUR BLOCK ${p.block} → <b>0 HP</b>, fully blocked</div>`
+      : `<div class="incoming hurt">⚔ INCOMING ${inc} · YOUR BLOCK ${p.block} → <b>−${loss} HP</b>${loss >= p.hp ? ' · ☠ FATAL' : ''}</div>`;
+  const dots = Array.from({ length: 15 }, (_, i) =>
+    `<span class="rdot ${i < r.floor ? 'done' : ''} ${i === 14 ? 'bossdot' : ''}"></span>`).join('');
+  const route = `<div class="routestrip"><span>ACT ${r.act} · FLOOR ${r.floor}/15 · <b>${r.floor >= 15 ? '♛ BOSS FIGHT' : '♛ BOSS IN ' + (15 - r.floor)}</b></span><span class="rdots">${dots}</span></div>`;
+  const floaters = (S.floaters || []).map(f =>
+    `<div class="floater ${f.cls}" style="left:${f.x}%;top:${f.top}px">${f.text}</div>`).join('');
   return `<div class="combat"><div class="arena">
     ${arenaBackdrop(r.act)}
     <div class="turnbanner">${kindLab} · ACT ${r.act} FLOOR ${r.floor} · TURN ${c.turn}</div>
+    ${meter}${incoming}${route}${floaters}
     <div class="logbox"><b>ARCHIVE LOG</b>${c.log.slice(-5).map(l => `<div>${esc(l)}</div>`).join('')}</div>
     <div class="fighter" style="left:15%;transform:translateX(-50%)">${playerFig()}
       <div><div class="nameplate"><div class="nm">The Archivist</div>
@@ -566,8 +582,21 @@ function tryPlay(i, targetIdx) {
   if (needsTarget(def) && targetIdx === undefined && C.aliveEnemies(c).length > 1) {
     S.selected = S.selected === i ? -1 : i; render(); return;
   }
-  const res = C.playCard(S.run, c, i, targetIdx ?? c.enemies.findIndex(e => e.hp > 0));
+  const tIdx = targetIdx ?? c.enemies.findIndex(e => e.hp > 0);
+  const blockBefore = c.player.block;
+  const res = C.playCard(S.run, c, i, tIdx);
   S.selected = -1;
+  if (res.ok && !SHOT) {
+    const alive = C.aliveEnemies(c);
+    const pos = alive.length === 1 ? [68] : alive.length === 2 ? [56, 80] : [48, 68, 87];
+    const ai = Math.max(0, alive.indexOf(c.enemies[tIdx]));
+    S.floaters = [];
+    if (res.dealt > 0) S.floaters.push({ x: (pos[ai] ?? 68) - 4, top: 205, text: '−' + res.dealt, cls: 'dmg' });
+    if (c.player.block > blockBefore) S.floaters.push({ x: 20, top: 150, text: '+' + (c.player.block - blockBefore) + ' BLOCK', cls: 'blk' });
+    if (res.ignitions > 0) S.floaters.push({ x: 50, top: 140, text: '♨ ASHFALL IGNITES +1 ⚡', cls: 'ign' });
+    const fl = S.floaters;
+    setTimeout(() => { if (S.floaters === fl) { S.floaters = []; render(); } }, 1400);
+  }
   if (!res.ok) { toast(res.why); render(); return; }
   render();
   if (c.over) setTimeout(afterCombat, SHOT ? 0 : 650);
@@ -674,19 +703,22 @@ function shotCombat(boss) {
     e.hp = 168; e.block = 12; e.might = 3; e.status.scorched = 2;
     e.intent = { k: 'atk', v: 16, hits: 2 };
     c.player.hp = 38; r.hp = 38; c.player.block = 14; c.player.might = 3; c.player.status.scorched = 1;
-    c.turn = 6; c.energy = 3;
+    c.turn = 6; c.energy = 3; c.ash = 5;
     c.hand = [{ id: 'collapse', up: false }, { id: 'guard', up: true }, { id: 'crossref', up: false }, { id: 'phoenix', up: false }, { id: 'double', up: true }];
     c.log = ['THE ASHFALL ARCHIVE grows fiercer (+3 Might).', 'Played Inferno Index+ — 31 damage.', 'The Library Itself attacks for 16×2.'];
   } else {
     c.enemies = [C.makeEnemy(ENEMIES.find(e => e.id === 'knight'), 2, r.rng), C.makeEnemy(ENEMIES.find(e => e.id === 'widow'), 2, r.rng)];
     const [a, b] = c.enemies;
-    a.hp = 31; a.maxHp = 50; a.block = 8; a.status.scorched = 2; a.intent = { k: 'atk', v: 13 };
+    a.hp = 14; a.maxHp = 50; a.block = 8; a.status.scorched = 2; a.intent = { k: 'atk', v: 13 };
     b.hp = 44; b.maxHp = 44; b.might = 2; b.status.dampened = 1; b.intent = { k: 'atk', v: 7, hits: 2 };
-    c.player.block = 11; c.player.might = 2; c.turn = 4; c.energy = 3;
+    c.player.block = 11; c.player.might = 2; c.turn = 4; c.energy = 3; c.ash = 4;
     c.hand = [{ id: 'inferno', up: true }, { id: 'crossref', up: false }, { id: 'guard', up: true }, { id: 'emberheart', up: false }, { id: 'double', up: true }];
     c.log = ['Catalog Widow grows fiercer (+2 Might).', 'Played Kindle+ — 14 damage.', 'Charred Knight braces (+8 Block).'];
   }
   c.drawPile = r.deck.slice(0, 9); c.discard = r.deck.slice(9, 15); c.exhaust = [{ id: 'footnote', up: false }];
+  S.floaters = boss
+    ? [{ x: 59, top: 182, text: '−31', cls: 'dmg' }, { x: 20, top: 150, text: '+14 BLOCK', cls: 'blk' }]
+    : [{ x: 52, top: 205, text: '−14', cls: 'dmg' }, { x: 20, top: 150, text: '+11 BLOCK', cls: 'blk' }];
   S.screen = 'combat';
 }
 function shotMap() {

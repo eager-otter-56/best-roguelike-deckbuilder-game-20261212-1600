@@ -116,11 +116,43 @@ h1.title span{color:var(--ember)}
   font-size:16px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.55);animation:flick 1.6s infinite}
 .intent small{font-size:10px;letter-spacing:1px;color:#8a5a20;font-weight:800}
 .intent.def{border-color:var(--teal)} .intent.buff{border-color:var(--gold)} .intent.debuff{border-color:var(--violet)}
-.turnbanner{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4;font-family:var(--serif);font-size:17px;letter-spacing:2px;
+.turnbanner{position:absolute;top:10px;left:44%;transform:translateX(-50%);z-index:4;font-family:var(--serif);font-size:17px;letter-spacing:2px;
   color:var(--parch);background:rgba(10,14,26,.78);border:1px solid #7a5c1e;border-radius:999px;padding:4px 20px}
 .logbox{position:absolute;left:14px;top:10px;width:252px;z-index:4;background:rgba(10,14,26,.72);border:1px solid #2c3a66;border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.5;color:var(--muted)}
 .logbox b{color:var(--parch2);letter-spacing:1.5px;font-size:10px}
 .logbox div:last-child{color:var(--text)}
+
+/* ---------- v3: ashfall meter / incoming / route / floaters ---------- */
+.ashmeter{position:absolute;top:48px;left:44%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:9px;
+  background:rgba(16,10,8,.86);border:1.5px solid #b3541e;border-radius:999px;padding:5px 16px;box-shadow:0 4px 18px rgba(0,0,0,.6),0 0 18px rgba(255,122,47,.25);white-space:nowrap}
+.ashlab{font-family:var(--serif);font-weight:900;letter-spacing:2px;font-size:14px;color:#ffb35c}
+.ashmeter .pips{display:flex;gap:5px}
+.ashmeter .pip{width:15px;height:15px;border-radius:50% 50% 50% 4px;transform:rotate(45deg);background:#2c2118;border:1.5px solid #6e5320}
+.ashmeter .pip.lit{background:radial-gradient(circle at 40% 35%,#ffe9bd,#ff9a3c 55%,#d3541e);border-color:#ffd9a0;box-shadow:0 0 10px rgba(255,154,60,.95)}
+.ashmeter b{font-size:16px;color:#fff}
+.ashhint{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
+.incoming{position:absolute;top:92px;left:44%;transform:translateX(-50%);z-index:5;white-space:nowrap;
+  border-radius:999px;padding:4px 16px;font-size:14.5px;font-weight:800;letter-spacing:.6px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+.incoming.hurt{background:rgba(90,14,14,.88);border:1.5px solid #e05252;color:#ffd9d0}
+.incoming.hurt b{color:#ff8a7a;font-size:16px}
+.incoming.safe{background:rgba(10,52,44,.88);border:1.5px solid #3fc1b0;color:#c8f5ec}
+.incoming.safe b{color:#7ae8d8}
+.routestrip{position:absolute;top:10px;right:14px;z-index:5;display:flex;flex-direction:column;gap:4px;align-items:flex-end;
+  background:rgba(10,14,26,.8);border:1px solid #46588f;border-radius:10px;padding:6px 12px;font-size:12.5px;letter-spacing:1px;color:var(--muted)}
+.routestrip b{color:var(--ember2)}
+.rdots{display:flex;gap:3.5px}
+.rdot{width:9px;height:9px;border-radius:50%;background:#2c3a66;border:1px solid #46588f}
+.rdot.done{background:#ff9a3c;border-color:#ffd9a0}
+.rdot.bossdot{background:#5a1414;border-color:#e05252;width:11px;height:11px}
+.rdot.bossdot.done{background:#e05252}
+.lethaltag{position:absolute;top:34px;left:76%;transform:rotate(6deg);z-index:6;white-space:nowrap;
+  background:#c81e1e;color:#fff;font-weight:900;font-size:14px;letter-spacing:1.5px;border:2px solid #ffd9d0;
+  border-radius:7px;padding:2px 10px;box-shadow:0 4px 14px rgba(200,30,30,.65)}
+.floater{position:absolute;z-index:6;transform:translateX(-50%) rotate(-6deg);pointer-events:none;white-space:nowrap;
+  font-family:var(--serif);font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.55),0 6px 18px rgba(0,0,0,.7)}
+.floater.dmg{font-size:52px;color:#ffd166;-webkit-text-stroke:2px #7a2c00}
+.floater.blk{font-size:27px;color:#7ae8d8;-webkit-text-stroke:1.5px #0a3a34;transform:translateX(-50%) rotate(-4deg)}
+.floater.ign{font-size:30px;color:#ffb35c;-webkit-text-stroke:1.5px #7a2c00;transform:translateX(-50%) rotate(-3deg)}
 .handbar{position:relative;height:252px;flex:none;background:linear-gradient(180deg,rgba(13,18,32,0),rgba(10,14,26,.88) 30%);border-top:1px solid rgba(70,88,143,.4)}
 .hand{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end}
 .hand .card:nth-child(1){transform:rotate(-4deg) translateY(8px)} .hand .card:nth-child(2){transform:rotate(-2deg) translateY(2px)}

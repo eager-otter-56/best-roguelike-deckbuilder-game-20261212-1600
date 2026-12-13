@@ -151,3 +151,59 @@ test('full simulated run reaches an ending without crashing', () => {
   }
   assert.ok(guard < 400);
 });
+
+test('ashfall: exhaust adds 1, kill adds 2, ignite at 6 grants energy + draw and resets', () => {
+  const run = C.newRun(11);
+  const c = C.startCombat(run, 'combat');
+  assert.equal(c.ash, 0);
+  // exhaust a card (Footnote: 0-cost, draw 2, exhaust)
+  c.hand = [{ id: 'footnote', up: false }];
+  c.energy = 3;
+  const e0 = c.energy, h0 = c.hand.length;
+  let res = C.playCard(run, c, 0, 0);
+  assert.ok(res.ok);
+  assert.equal(c.ash, 1, 'exhaust adds 1 ash');
+  assert.equal(c.energy, e0);
+  assert.ok(c.hand.length >= h0);
+  // kill an enemy with a big attack: +2 ash
+  const foe = c.enemies.find(e => e.hp > 0);
+  foe.hp = 1; foe.block = 0;
+  c.hand = [{ id: 'final', up: false }]; // 20 dmg, exhaust too -> +2 kill +1 exhaust
+  c.energy = 3;
+  res = C.playCard(run, c, 0, c.enemies.indexOf(foe));
+  assert.ok(res.ok && res.kills >= 1);
+  assert.equal(c.ash, 1 + 3, 'kill adds 2, exhaust adds 1');
+  // top up to ignition
+  c.ash = 5;
+  const energyBefore = c.energy, handBefore = c.hand.length;
+  const ign = C.gainAsh(run, c, 1);
+  assert.equal(ign, 1);
+  assert.equal(c.ash, 0, 'meter resets after igniting');
+  assert.equal(c.energy, energyBefore + 1, 'ignite grants +1 energy');
+  assert.equal(c.hand.length, handBefore + 1, 'ignite draws 1');
+  assert.ok(c.log.some(l => l.includes('ASHFALL IGNITES')));
+});
+
+test('incoming preview and lethal check are computed from live state', () => {
+  const run = C.newRun(5);
+  const c = C.startCombat(run, 'combat');
+  c.enemies = c.enemies.slice(0, 2);
+  const [a, b] = c.enemies;
+  a.might = 0; a.status.dampened = 0; a.intent = { k: 'atk', v: 13 };
+  b.might = 2; b.status.dampened = 1; b.intent = { k: 'atk', v: 7, hits: 2 };
+  c.player.status.scorched = 0;
+  // 13 + floor((7+2)*0.75)*2 = 13 + 12 = 25
+  assert.equal(C.incomingDamage(c), 25);
+  a.intent = { k: 'def', v: 8 };
+  assert.equal(C.incomingDamage(c), 12, 'defend intent adds nothing');
+  // lethal: hand holds Inferno Index+ (13 dmg) + Might 2 vs Scorched foe
+  c.player.might = 2; c.energy = 3;
+  c.hand = [{ id: 'inferno', up: true }, { id: 'guard', up: true }];
+  a.hp = 14; a.block = 8; a.status.scorched = 2;
+  assert.equal(C.lethalFor(c, a), true, 'floor(15*1.5)=22 - 8 block >= 14 hp');
+  a.hp = 30;
+  assert.equal(C.lethalFor(c, a), false);
+  c.energy = 1;
+  a.hp = 14;
+  assert.equal(C.lethalFor(c, a), false, 'unaffordable card does not count');
+});

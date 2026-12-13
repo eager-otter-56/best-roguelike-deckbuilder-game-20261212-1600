@@ -137,7 +137,7 @@ export function startCombat(run, kind) {
     enemies: pickEnemies(run, kind).map(d => makeEnemy(d, run.act, rng)),
     drawPile: rng.shuffle(run.deck.map(c2 => ({ ...c2 }))),
     hand: [], discard: [], exhaust: [],
-    powers: { pMight: 0, pBlock: 0, pDraw: 0, pThorns: 0 },
+    powers: { pMight: 0, pBlock: 0, pDraw: 0, pThorns: 0 }, ash: 0,
     log: [], over: false, won: false,
   };
   c.player.block += relicSum(run, 'startBlock');
@@ -166,6 +166,45 @@ export function drawCards(c, n, rng) {
 }
 export function aliveEnemies(c) { return c.enemies.filter(e => e.hp > 0); }
 
+// ---------- ashfall meter (signature resource) ----------
+// Exhausting a card adds 1 Ash; every enemy death adds 2. At 6 Ash the
+// meter ignites: +1 Energy, draw 1, meter resets to 0.
+export const ASH_MAX = 6;
+export function gainAsh(run, c, n) {
+  if (n <= 0) return 0;
+  c.ash = (c.ash || 0) + n;
+  let ignitions = 0;
+  while (c.ash >= ASH_MAX) {
+    c.ash -= ASH_MAX;
+    c.energy += 1;
+    drawCards(c, 1, run.rng);
+    c.log.push('ASHFALL IGNITES — +1 Energy, draw 1.');
+    ignitions++;
+  }
+  return ignitions;
+}
+// Exact damage the player will take at end of turn if nothing changes,
+// after enemy Might/Dampened and player Scorched (before player Block).
+export function incomingDamage(c) {
+  let total = 0;
+  for (const e of aliveEnemies(c)) {
+    const it = e.intent;
+    if (it && (it.k === 'atk' || it.k === 'atkdef')) total += calcHit(it.v, e, c.player) * (it.hits || 1);
+  }
+  return total;
+}
+// True when one card in hand can kill this enemy outright (through its Block).
+export function lethalFor(c, e) {
+  if (e.hp <= 0) return false;
+  for (const inst of c.hand) {
+    const def = cardDef(inst);
+    if (!def.dmg || def.cost > c.energy) continue;
+    const total = calcHit(def.dmg, c.player, e) * (def.hits || 1);
+    if (total - e.block >= e.hp) return true;
+  }
+  return false;
+}
+
 export function playCard(run, c, handIdx, targetIdx = 0) {
   const inst = c.hand[handIdx];
   if (!inst || c.over) return { ok: false, why: 'no card' };
@@ -177,14 +216,14 @@ export function playCard(run, c, handIdx, targetIdx = 0) {
   c.hand.splice(handIdx, 1);
   run.stats.cards++;
   const p = c.player;
-  let dealt = 0;
+  let dealt = 0, kills = 0;
   if (def.dmg) {
     const hits = def.hits || 1;
     for (const t of targets) for (let h = 0; h < hits; h++) {
       if (t.hp <= 0) break;
       const lost = applyDamage(t, calcHit(def.dmg, p, t));
       dealt += lost; run.stats.dmg += lost;
-      if (t.hp <= 0) { run.stats.kills++; c.log.push(`${t.name} crumbles to ash.`); }
+      if (t.hp <= 0) { run.stats.kills++; kills++; c.log.push(`${t.name} crumbles to ash.`); }
     }
   }
   for (const st of ['scorched', 'dampened', 'brittle']) if (def[st]) {
@@ -200,10 +239,12 @@ export function playCard(run, c, handIdx, targetIdx = 0) {
   if (def.energy) c.energy += def.energy;
   for (const k of ['pMight', 'pBlock', 'pDraw', 'pThorns']) if (def[k]) c.powers[k] += def[k];
   if (def.draw) drawCards(c, def.draw, run.rng);
-  (def.exhaust || def.type === 'Power' ? c.exhaust : c.discard).push(inst);
+  const exhausted = !!(def.exhaust || def.type === 'Power');
+  (exhausted ? c.exhaust : c.discard).push(inst);
   c.log.push(`Played ${def.name}${dealt ? ` — ${dealt} damage` : ''}.`);
+  const ignitions = gainAsh(run, c, (exhausted ? 1 : 0) + kills * 2);
   checkEnd(run, c);
-  return { ok: true, dealt };
+  return { ok: true, dealt, kills, ignitions };
 }
 export function usePotion(run, c, slot) {
   const id = run.potions[slot];
@@ -216,7 +257,9 @@ export function usePotion(run, c, slot) {
   if (def.energy) c.energy += def.energy;
   if (def.might) p.might += def.might;
   if (def.draw) drawCards(c, def.draw, run.rng);
-  if (def.dmg) for (const t of aliveEnemies(c)) { const lost = applyDamage(t, Math.round(def.dmg * mul)); run.stats.dmg += lost; if (t.hp <= 0) run.stats.kills++; }
+  let pkills = 0;
+  if (def.dmg) for (const t of aliveEnemies(c)) { const lost = applyDamage(t, Math.round(def.dmg * mul)); run.stats.dmg += lost; if (t.hp <= 0) { run.stats.kills++; pkills++; } }
+  gainAsh(run, c, pkills * 2);
   run.potions[slot] = null;
   c.log.push(`Drank ${def.name}.`);
   checkEnd(run, c);
@@ -237,7 +280,7 @@ export function endTurn(run, c) {
       for (let h = 0; h < hits; h++) {
         const lost = applyDamage(c.player, calcHit(it.v, e, c.player));
         const thorns = c.powers.pThorns + relicSum(run, 'thorns');
-        if (thorns && lost >= 0) { const tl = applyDamage(e, thorns); run.stats.dmg += tl; if (e.hp <= 0) { run.stats.kills++; c.log.push(`${e.name} is pricked apart.`); } }
+        if (thorns && lost >= 0) { const tl = applyDamage(e, thorns); run.stats.dmg += tl; if (e.hp <= 0) { run.stats.kills++; gainAsh(run, c, 2); c.log.push(`${e.name} is pricked apart.`); } }
         if (c.player.hp <= 0) break;
       }
       c.log.push(`${e.name} attacks for ${it.v}${hits > 1 ? `×${hits}` : ''}.`);
