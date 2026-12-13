@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♨</text></svg>">
 <title>ASHFALL ARCHIVE — a roguelike deckbuilder in a burning library</title>
 <style>
 :root{
@@ -216,6 +217,58 @@ h1.title span{color:var(--ember)}
 .deckgrid{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-height:62vh;overflow:auto;padding:14px}
 .toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:40;background:#0a0e1a;border:1px solid var(--gold);
   color:var(--parch);border-radius:10px;padding:9px 22px;font-size:15px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+
+/* ---------- v4: victory reward / map sidebar / boss banner ---------- */
+.overlay.victory{background:radial-gradient(900px 520px at 50% 18%,rgba(255,122,47,.16),transparent 62%),linear-gradient(180deg,rgba(10,14,26,.94),rgba(8,10,20,.97));gap:15px;overflow:hidden}
+.victoryembers{position:absolute;inset:0;pointer-events:none}
+.victoryembers span{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffd9a0,#ff7a2f 65%,transparent 72%)}
+.victoryhead{font-size:46px!important;letter-spacing:7px!important;color:var(--parch);position:relative}
+.rpills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative}
+.rpill{border:1.5px solid #46588f;background:rgba(26,35,64,.92);border-radius:999px;padding:6px 17px;font-size:15.5px;font-weight:800;color:var(--parch)}
+.rpill.gold{border-color:#7a5c1e;color:var(--gold)}
+.rpill.relicpill{border-color:var(--ember);color:#ffd9a0;box-shadow:0 0 14px rgba(255,122,47,.3)}
+.rpill.heal{border-color:var(--teal);color:#c8f5ec}
+.overlay.victory .sub{position:relative}
+.overlay.victory .row,.overlay.victory .btn{position:relative}
+.countsstrip{margin-top:7px;text-align:center;font-size:13.5px;font-weight:800;letter-spacing:1.2px;color:var(--parch2);
+  background:linear-gradient(90deg,transparent,rgba(122,92,30,.4) 18%,rgba(122,92,30,.4) 82%,transparent);border-top:1px solid rgba(232,182,76,.35);border-bottom:1px solid rgba(232,182,76,.35);padding:4px 0}
+.maprow{flex:1;display:flex;gap:12px;min-height:0;margin-top:8px}
+.maprow .mapbox{flex:1;margin-top:0}
+.mapside{width:252px;flex:none;display:flex;flex-direction:column;gap:12px;min-height:0}
+.sidepanel{background:linear-gradient(180deg,rgba(35,47,82,.92),rgba(20,27,48,.96));border:1px solid #46588f;border-radius:14px;padding:13px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.sidepanel h3{font-family:var(--serif);font-size:19px;letter-spacing:1.5px;color:var(--parch);margin-bottom:9px}
+.legrow{display:flex;align-items:center;gap:10px;padding:3.5px 0;font-size:14px}
+.legrow b{color:var(--text);min-width:66px}
+.legrow span:last-child{color:var(--muted);font-size:12.5px}
+.legicon{width:30px;height:30px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;
+  background:radial-gradient(circle at 35% 30%,#33457c,#1a2340);border:2px solid #5a6ea8;color:#dbe4ff}
+.legicon.elite{border-color:var(--red);color:#ffb3a0}.legicon.rest{border-color:var(--teal)}
+.legicon.shop,.legicon.treasure{border-color:var(--gold);color:#ffe3b3}.legicon.event{border-color:var(--violet);color:#e6ccff}
+.legicon.boss{border-color:var(--ember);background:radial-gradient(circle at 35% 30%,#7a3410,#3a1a08);color:#ffd9a0;box-shadow:0 0 12px rgba(255,122,47,.55)}
+.sidepanel.plan{flex:1}
+.sidepanel.plan p{font-size:13.5px;line-height:1.5;color:var(--muted);margin-bottom:8px}
+.sidepanel.plan p b{color:var(--parch2)}
+.planstats{border-top:1px solid #2c3a66;padding-top:9px;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--text)}
+.formulabanner{position:absolute;top:130px;left:44%;transform:translateX(-50%);z-index:5;text-align:center;white-space:nowrap;
+  background:rgba(10,14,26,.9);border:1.5px solid var(--gold);border-radius:12px;padding:5px 20px 6px;box-shadow:0 6px 20px rgba(0,0,0,.65),0 0 18px rgba(232,182,76,.22)}
+.formulabanner b{display:block;font-size:19px;letter-spacing:1.5px;color:#ffd166}
+.formulabanner span{display:block;font-size:11.5px;letter-spacing:.8px;color:var(--muted);font-weight:700}
+.intent.named{font-size:17px;padding:4px 16px}
+.intent .movename{color:#b33c12;letter-spacing:1.2px}
+.bossfighter{bottom:6px;z-index:3}
+.bossfighter .intent{top:112px;left:auto;right:-24px;transform:rotate(3deg);font-size:19px;padding:6px 18px;border-width:2.5px}
+.bossfighter .nameplate{min-width:250px;padding:6px 16px 7px}
+.bossfighter .nameplate .nm{font-size:19px;letter-spacing:1.5px}
+</style>
+
+<style>
+.maphead h2{font-size:24px;white-space:nowrap}
+.sidepanel{padding:10px 15px}
+.sidepanel h3{font-size:17px;margin-bottom:6px}
+.legrow{padding:2.2px 0;font-size:13.5px}
+.legicon{width:26px;height:26px;font-size:13px}
+.sidepanel.plan p{font-size:12.8px;line-height:1.42;margin-bottom:6px}
+.planstats{padding-top:7px;gap:2.5px;font-size:12.5px}
 </style>
 </head>
 <body>

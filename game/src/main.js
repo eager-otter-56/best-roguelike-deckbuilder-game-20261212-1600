@@ -77,7 +77,7 @@ function flameCrown(cx, cy, s = 1) {
     `<path d="M${cx} ${cy} Q${cx + 7 * s} ${cy - 22 * s} ${cx} ${cy - 34 * s} Q${cx - 7 * s} ${cy - 22 * s} ${cx} ${cy}Z" fill="#ffe9bd"/>`;
 }
 function enemyFig(e, big) {
-  const h = e.def.hue, shape = e.def.shape, w = big ? 300 : 190, ht = big ? 300 : 205;
+  const h = e.def.hue, shape = e.def.shape, w = big ? 424 : 190, ht = big ? 348 : 205;
   const gid = 'eg' + e.def.id;
   const eyes = (x1, x2, y, r = 5) =>
     `<circle cx="${x1}" cy="${y}" r="${r * 2.3}" fill="#ffb35c" opacity=".3"/><circle cx="${x2}" cy="${y}" r="${r * 2.3}" fill="#ffb35c" opacity=".3"/>` +
@@ -133,7 +133,7 @@ function enemyFig(e, big) {
   const isTomeBoss = big && shape === 'golem';
   let body = isTomeBoss ? bossTome : (bodies[shape] || bodies.wraith).split(`fill="${h}"`).join(`fill="url(#${gid})"`);
   const extras = isTomeBoss ? '' : (detail[shape] || '') + (big ? flameCrown(100, shape === 'serpent' ? 22 : 26, 0.8) : '');
-  return `<svg class="fig" width="${w}" height="${ht}" viewBox="0 0 200 212"><defs>` +
+  return `<svg class="fig" width="${w}" height="${ht}" viewBox="0 0 200 212"${big ? ' preserveAspectRatio="none"' : ''}><defs>` +
     `<linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${shade(h, 52)}"/><stop offset="48%" stop-color="${h}"/><stop offset="100%" stop-color="${shade(h, -58)}"/></linearGradient></defs>` +
     `<ellipse cx="100" cy="205" rx="${big ? 74 : 62}" ry="10" fill="rgba(0,0,0,.5)"/>` +
     (big ? `<circle cx="100" cy="104" r="92" fill="#ff7a2f" opacity=".13"/><circle cx="100" cy="104" r="66" fill="#ffb35c" opacity=".1"/>` : '') +
@@ -238,15 +238,24 @@ function badgesHTML(u, extra = '') {
     if (u.status[k] > 0) h += `<span class="badge ${k}">${icon} ${k[0].toUpperCase() + k.slice(1)} ${u.status[k]}</span>`;
   return `<div class="badges">${h || '<span class="badge" style="opacity:.35;border-color:#46588f;color:var(--muted)">no effects</span>'}</div>`;
 }
-function intentHTML(e) {
+const INTENT_NAMES = {
+  'b1:atk': 'FIRST SPARK', 'b1:buff': 'STOKE THE HEARTH', 'b1:debuff': 'SMOKE IN THE STACKS',
+  'b2:atk': 'DROWNING SURGE', 'b2:def': 'SEAL THE VAULT', 'b2:buff': 'THE TIDE RISES', 'b2:debuff': 'BLACK WATER',
+  'b3:atk': 'PYRE SLAM', 'b3:def': 'SEAL THE STACKS', 'b3:buff': 'STOKE THE STACKS', 'b3:debuff': 'ASH CHOKE',
+  'e1:atk': 'EMBER LASH', 'e1:buff': 'FAN THE FLAMES', 'e1:debuff': 'CINDER MARK',
+  'e2:atk': 'INDEX BITE', 'e2:def': 'HIDE IN THE STACKS',
+  'e3:atk': 'WING RAZOR', 'e3:buff': 'SUMMON THE SWARM', 'e3:debuff': 'DUST OF WINGS',
+};
+function intentHTML(e, named = false) {
   const it = e.intent; if (!it) return '';
+  const moveName = named ? INTENT_NAMES[`${e.def.id}:${it.k}`] : null;
   let main = '', sub = '';
   if (it.k === 'atk') { main = `⚔ ${it.v}${it.hits > 1 ? '×' + it.hits : ''}`; sub = 'ATTACKS'; }
   else if (it.k === 'def') { main = `⬢ ${it.v}`; sub = 'DEFENDS'; }
   else if (it.k === 'buff') { main = `▲ +${it.v} Might`; sub = 'GROWS FIERCER'; }
   else if (it.k === 'debuff') { main = `✦ ${it.status[0].toUpperCase() + it.status.slice(1)} ${it.v}`; sub = 'INFLICTS'; }
   else if (it.k === 'atkdef') { main = `⚔ ${it.v} · ⬢ ${it.d}`; sub = 'ATTACKS + DEFENDS'; }
-  return `<div class="intent ${it.k}">${main} <small>${sub}</small></div>`;
+  return `<div class="intent ${it.k}${moveName ? ' named' : ''}">${moveName ? `<span class="movename">${moveName}</span> ` : ''}${main} <small>${sub}</small></div>`;
 }
 function hudHTML() {
   const r = S.run;
@@ -350,28 +359,47 @@ function mapHTML() {
   for (let f = 1; f <= 15; f++) bg += `<line x1="30" y1="${y(f) * 6.2}" x2="970" y2="${y(f) * 6.2}" stroke="rgba(150,168,220,.07)" stroke-width="1.5"/>`;
   for (const cx of [180, 500, 820]) bg += `<path d="M${cx - 95} 620 V210 Q${cx - 95} 60 ${cx} 52 Q${cx + 95} 60 ${cx + 95} 210 V620" fill="none" stroke="rgba(232,182,76,.09)" stroke-width="16"/>`;
   for (let i = 0; i < 34; i++) bg += `<circle cx="${(hashStr('mx' + i + r.act) * 1000).toFixed(0)}" cy="${(hashStr('my' + i) * 620).toFixed(0)}" r="${(1.3 + hashStr('mr' + i) * 2.2).toFixed(1)}" fill="#ffb35c" opacity="${(0.14 + hashStr('mo' + i) * 0.3).toFixed(2)}"/>`;
+  const legendRows = [['combat', 'Combat', 'card + gold'], ['elite', 'Elite', 'relic'], ['rest', 'Rest', 'heal / upgrade'],
+    ['shop', 'Shop', 'buy · prune'], ['event', 'Event', 'a choice'], ['treasure', 'Treasure', 'relic'], ['boss', 'Boss', 'floor 15']]
+    .map(([k, name, note]) => `<div class="legrow"><span class="legicon ${k}">${NODE_ICON[k][0]}</span><b>${name}</b><span>${note}</span></div>`).join('');
+  const potionsHeld = r.potions.filter(Boolean).length;
   return `<div class="mapwrap">
     <div class="maphead"><h2>ACT ${ACT_NAMES[r.act - 1]}</h2>
       <span class="sub">Choose a glowing room. The fire takes the floor behind you — there is no climbing back up.
       Floor 15: <b style="color:var(--ember2)">${esc(boss.name)}</b>, ${esc(boss.title)} (${boss.hp} HP).</span></div>
+    <div class="countsstrip">🂠 ${COUNTS.cards} cards · ⚔ ${COUNTS.enemies} enemies · ✦ ${COUNTS.relics} relics · ⚗ ${COUNTS.potions} potions · ♨ ${COUNTS.rooms} rooms · ♛ ${COUNTS.bosses} bosses · ? ${COUNTS.events} events</div>
+    <div class="maprow">
     <div class="mapbox" style="background:radial-gradient(820px 430px at 50% 0%,${tints[r.act - 1]},transparent 65%),radial-gradient(700px 500px at 50% 115%,rgba(255,122,47,.1),transparent 60%),linear-gradient(180deg,#182242,#101830 70%,#0c1226)">
       <svg class="mapbg" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">${bg}</svg>
       <svg class="edges" viewBox="0 0 1000 620" preserveAspectRatio="none">${edges}</svg>${labels}${nodes}</div>
-    <div class="legend"><span><b>⚔</b> combat → card + gold</span><span><b>☠</b> elite → relic</span><span><b>♨</b> rest → heal / upgrade</span>
-    <span><b>◉</b> shop</span><span><b>?</b> event</span><span><b>✦</b> treasure → relic</span><span><b>♛</b> boss</span></div>
+    <aside class="mapside">
+      <div class="sidepanel"><h3>Rooms</h3>${legendRows}</div>
+      <div class="sidepanel plan"><h3>Archivist's plan</h3>
+        <p>♨ Exhaust to feed the <b>Ashfall meter</b> — 6 ignites for +1 ⚡ and a draw.</p>
+        <p>☠ Elites guard relics. Rest to <b>upgrade</b>, shop to <b>prune</b> the deck lean.</p>
+        <p>♛ Reach floor 15 and face <b>${esc(boss.name)}</b> (${boss.hp} HP).</p>
+        <div class="planstats">
+          <span>Act ${r.act}/3 · Floor ${r.floor}/15</span><span>♥ ${r.hp}/${r.maxHp} HP · ◉ ${r.gold} gold</span>
+          <span>🂠 Deck ${r.deck.length} cards · ✦ Relics ${r.relics.length}/${COUNTS.relics}</span>
+          <span>⚗ Potions ${potionsHeld}/3 · ⚔ Foes ashed ${r.stats.kills}</span>
+          <span>Seed ${r.seed}</span>
+        </div>
+      </div>
+    </aside>
+    </div>
   </div>`;
 }
 function combatHTML() {
   const r = S.run, c = S.combat, p = c.player;
   const alive = C.aliveEnemies(c);
-  const enemyPos = alive.length === 1 ? [68] : alive.length === 2 ? [56, 80] : [48, 68, 87];
   const isBoss = c.kind === 'boss';
+  const enemyPos = isBoss ? [72] : alive.length === 1 ? [68] : alive.length === 2 ? [56, 80] : [48, 68, 87];
   const enemies = c.enemies.map((e, i) => {
     if (e.hp <= 0) return '';
     const ai = alive.indexOf(e);
     const pct = Math.max(0, Math.round(100 * e.hp / e.maxHp));
-    return `<div class="fighter enemy ${S.selected >= 0 ? 'targeted' : ''}" data-act="enemy" data-i="${i}" style="left:${enemyPos[ai]}%;transform:translateX(-50%)">
-      ${intentHTML(e)}${C.lethalFor(c, e) ? '<div class="lethaltag">☠ LETHAL</div>' : ''}${enemyFig(e, isBoss)}
+    return `<div class="fighter enemy ${isBoss ? 'bossfighter' : ''} ${S.selected >= 0 ? 'targeted' : ''}" data-act="enemy" data-i="${i}" style="left:${enemyPos[ai]}%;transform:translateX(-50%)">
+      ${intentHTML(e, isBoss || c.kind === 'elite')}${C.lethalFor(c, e) ? '<div class="lethaltag">☠ LETHAL</div>' : ''}${enemyFig(e, isBoss)}
       <div><div class="nameplate"><div class="nm">${esc(e.name)}</div>
       ${e.def.title ? `<div class="sub">${esc(e.def.title)}</div>` : ''}
       <div class="ehp"><i style="width:${pct}%"></i><b>${e.hp} / ${e.maxHp} HP</b></div>
@@ -395,12 +423,15 @@ function combatHTML() {
   const dots = Array.from({ length: 15 }, (_, i) =>
     `<span class="rdot ${i < r.floor ? 'done' : ''} ${i === 14 ? 'bossdot' : ''}"></span>`).join('');
   const route = `<div class="routestrip"><span>ACT ${r.act} · FLOOR ${r.floor}/15 · <b>${r.floor >= 15 ? '♛ BOSS FIGHT' : '♛ BOSS IN ' + (15 - r.floor)}</b></span><span class="rdots">${dots}</span></div>`;
+  const lh = c.lastHit;
+  const formula = lh ? `<div class="formulabanner"><b>${lh.total} DMG · ${lh.hpBefore} → ${lh.hpAfter} HP</b>` +
+    `<span>(${lh.base} ${esc(lh.card)}${lh.might ? ` + ${lh.might} MIGHT` : ''})${lh.scorched ? ' ×1.5 SCORCHED' : ''}${lh.dampened ? ' ×0.75 DAMPENED' : ''}</span></div>` : '';
   const floaters = (S.floaters || []).map(f =>
     `<div class="floater ${f.cls}" style="left:${f.x}%;top:${f.top}px">${f.text}</div>`).join('');
   return `<div class="combat"><div class="arena">
     ${arenaBackdrop(r.act)}
     <div class="turnbanner">${kindLab} · ACT ${r.act} FLOOR ${r.floor} · TURN ${c.turn}</div>
-    ${meter}${incoming}${route}${floaters}
+    ${meter}${incoming}${formula}${route}${floaters}
     <div class="logbox"><b>ARCHIVE LOG</b>${c.log.slice(-5).map(l => `<div>${esc(l)}</div>`).join('')}</div>
     <div class="fighter" style="left:15%;transform:translateX(-50%)">${playerFig()}
       <div><div class="nameplate"><div class="nm">The Archivist</div>
@@ -419,11 +450,20 @@ function combatHTML() {
   </div></div>`;
 }
 function rewardHTML() {
-  const rw = S.reward;
-  return `<div class="overlay"><h2>${rw.kind === 'boss' ? '♛ ACT CLEARED' : rw.kind === 'elite' ? '☠ ELITE FELLED' : '⚔ VICTORY'}</h2>
-    <div class="sub">You saved <b style="color:var(--gold)">◉ ${rw.gold} gold</b>${rw.relic ? ` and recovered the <b style="color:var(--gold)">${esc(RELICS.find(x => x.id === rw.relic).name)}</b>` : ''}. Take one page for your deck:</div>
+  const rw = S.reward, r = S.run;
+  const head = rw.kind === 'boss' ? '✦ ACT CLEARED ✦' : rw.kind === 'elite' ? '✦ ELITE SLAIN ✦' : '✦ VICTORY ✦';
+  const pills = [`<span class="rpill gold">◉ +${rw.gold} gold</span>`];
+  if (rw.potion) { const d = POTIONS.find(x => x.id === rw.potion); pills.push(`<span class="rpill">${d.icon} ${esc(d.name)}</span>`); }
+  if (rw.relic) { const d = RELICS.find(x => x.id === rw.relic); pills.push(`<span class="rpill relicpill">${d.icon} Relic: ${esc(d.name)}</span>`); }
+  if (rw.healed > 0) pills.push(`<span class="rpill heal">♥ healed ${rw.healed}</span>`);
+  return `<div class="overlay victory">
+    <div class="victoryembers" aria-hidden="true">${Array.from({ length: 22 }, (_, i) =>
+      `<span style="left:${((i * 37.7 + 4) % 96).toFixed(1)}%;top:${((i * 53.3 + 6) % 90).toFixed(1)}%;width:${(2 + (i % 4)).toFixed(1)}px;height:${(2 + (i % 4)).toFixed(1)}px;opacity:${(0.3 + (i % 5) * 0.12).toFixed(2)}"></span>`).join('')}</div>
+    <h2 class="victoryhead">${head}</h2>
+    <div class="rpills">${pills.join('')}</div>
+    <div class="sub">Choose a page to add to your deck (${r.deck.length} cards) — or skip to keep it lean.</div>
     <div class="row">${rw.cards.map((id, i) => `<div class="choice" data-act="reward-card" data-i="${i}">${cardHTML({ id, up: false }, { cls: 'big' })}</div>`).join('')}</div>
-    <button class="btn ghost" data-act="reward-skip">Skip — keep the deck lean</button></div>`;
+    <button class="btn ghost" data-act="reward-skip">Skip — take nothing (S)</button></div>`;
 }
 function restHTML() {
   const r = S.run, heal = Math.round(r.maxHp * 0.3);
@@ -518,7 +558,8 @@ function render() {
   let body = '';
   if (S.screen === 'title') body = titleHTML();
   else if (S.screen === 'map') body = mapHTML();
-  else if (S.screen === 'combat' || S.screen === 'reward') body = combatHTML() + (S.screen === 'reward' ? rewardHTML() : '');
+  else if (S.screen === 'combat') body = combatHTML();
+  else if (S.screen === 'reward') body = rewardHTML();
   else if (S.screen === 'rest') body = restHTML();
   else if (S.screen === 'shop') body = shopHTML();
   else if (S.screen === 'event') body = eventHTML();
@@ -557,8 +598,10 @@ function afterCombat() {
   r.gold += gold; r.stats.goldEarned += gold;
   let relic = null;
   if (c.kind === 'elite' || c.kind === 'boss') { relic = C.randomRelic(r); if (relic) C.gainRelic(r, relic); }
-  if (r.rng.chance(0.35)) { const p = C.randomPotion(r); if (C.addPotion(r, p)) toast(`Found a ${POTIONS.find(x => x.id === p).name}!`); }
-  S.reward = { cards: C.cardReward(r, c.kind), gold, relic, kind: c.kind };
+  let potion = null;
+  if (r.rng.chance(0.35)) { const p = C.randomPotion(r); if (C.addPotion(r, p)) potion = p; }
+  const healed = Math.max(0, r.hp - c.player.hp);
+  S.reward = { cards: C.cardReward(r, c.kind), gold, relic, potion, healed, kind: c.kind };
   S.screen = 'reward'; render();
 }
 function leaveReward() {
@@ -584,6 +627,8 @@ function tryPlay(i, targetIdx) {
   }
   const tIdx = targetIdx ?? c.enemies.findIndex(e => e.hp > 0);
   const blockBefore = c.player.block;
+  const tgt = def.aoe ? C.aliveEnemies(c)[0] : c.enemies[tIdx];
+  const hpBefore = tgt ? tgt.hp : 0;
   const res = C.playCard(S.run, c, i, tIdx);
   S.selected = -1;
   if (res.ok && !SHOT) {
@@ -598,6 +643,9 @@ function tryPlay(i, targetIdx) {
     setTimeout(() => { if (S.floaters === fl) { S.floaters = []; render(); } }, 1400);
   }
   if (!res.ok) { toast(res.why); render(); return; }
+  if (def.dmg && tgt) c.lastHit = { card: def.name.toUpperCase(), base: def.dmg, might: c.player.might || 0,
+    scorched: tgt.status.scorched > 0, dampened: c.player.status.dampened > 0,
+    total: C.calcHit(def.dmg, c.player, tgt), target: tgt.name, hpBefore, hpAfter: Math.max(0, tgt.hp) };
   render();
   if (c.over) setTimeout(afterCombat, SHOT ? 0 : 650);
 }
@@ -672,6 +720,16 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') { S.overlay = null; S.selected = -1; render(); return; }
   if (S.screen === 'title' && (ev.key === 'Enter' || ev.key === ' ')) { startRun(Math.floor(Math.random() * 1e9) + 1); return; }
   if (!S.run) return;
+  if (S.screen === 'reward' && S.reward) {
+    if (ev.key.toLowerCase() === 's') { leaveReward(); return; }
+    const rn = parseInt(ev.key, 10);
+    if (rn >= 1 && rn <= S.reward.cards.length) {
+      const id = S.reward.cards[rn - 1];
+      S.run.deck.push({ id, up: false });
+      toast(`${CARD_BY_ID[id].name} added to your deck (${S.run.deck.length} cards).`);
+      leaveReward(); return;
+    }
+  }
   if (ev.key.toLowerCase() === 'd') { S.overlay = S.overlay === 'deck' ? null : 'deck'; render(); return; }
   if (S.screen !== 'combat' || S.overlay) return;
   if (ev.key.toLowerCase() === 'e' || ev.key === ' ') { ev.preventDefault(); doEndTurn(); return; }
@@ -700,12 +758,14 @@ function shotCombat(boss) {
   S.combat = c;
   if (boss) {
     const e = c.enemies[0];
-    e.hp = 168; e.block = 12; e.might = 3; e.status.scorched = 2;
+    e.hp = 168; e.block = 0; e.might = 3; e.status.scorched = 2;
     e.intent = { k: 'atk', v: 16, hits: 2 };
-    c.player.hp = 38; r.hp = 38; c.player.block = 14; c.player.might = 3; c.player.status.scorched = 1;
+    c.player.hp = 38; r.hp = 38; c.player.block = 14; c.player.might = 8; c.player.status.scorched = 1;
+    c.lastHit = { card: 'INFERNO INDEX+', base: 13, might: 8, scorched: true, dampened: false,
+      total: C.calcHit(13, c.player, e), target: e.name, hpBefore: 168 + C.calcHit(13, c.player, e), hpAfter: 168 };
     c.turn = 6; c.energy = 3; c.ash = 5;
     c.hand = [{ id: 'collapse', up: false }, { id: 'guard', up: true }, { id: 'crossref', up: false }, { id: 'phoenix', up: false }, { id: 'double', up: true }];
-    c.log = ['THE ASHFALL ARCHIVE grows fiercer (+3 Might).', 'Played Inferno Index+ — 31 damage.', 'The Library Itself attacks for 16×2.'];
+    c.log = ['THE ASHFALL ARCHIVE grows fiercer (+3 Might).', 'Played Inferno Index+ — 31 damage.', 'The Library Itself winds up: PYRE SLAM 16×2.'];
   } else {
     c.enemies = [C.makeEnemy(ENEMIES.find(e => e.id === 'knight'), 2, r.rng), C.makeEnemy(ENEMIES.find(e => e.id === 'widow'), 2, r.rng)];
     const [a, b] = c.enemies;
@@ -717,7 +777,7 @@ function shotCombat(boss) {
   }
   c.drawPile = r.deck.slice(0, 9); c.discard = r.deck.slice(9, 15); c.exhaust = [{ id: 'footnote', up: false }];
   S.floaters = boss
-    ? [{ x: 59, top: 182, text: '−31', cls: 'dmg' }, { x: 20, top: 150, text: '+14 BLOCK', cls: 'blk' }]
+    ? [{ x: 60, top: 196, text: '−31', cls: 'dmg' }, { x: 20, top: 150, text: '+14 BLOCK', cls: 'blk' }]
     : [{ x: 52, top: 205, text: '−14', cls: 'dmg' }, { x: 20, top: 150, text: '+11 BLOCK', cls: 'blk' }];
   S.screen = 'combat';
 }
@@ -740,7 +800,8 @@ else if (SHOT === 'boss') shotCombat(true);
 else if (SHOT === 'map') shotMap();
 else if (SHOT === 'reward') {
   shotCombat(false);
-  S.reward = { cards: ['collapse', 'margin', 'rescue'], gold: 64, relic: 'kettle', kind: 'elite' };
+  C.gainRelic(S.run, 'kettle');
+  S.reward = { cards: ['collapse', 'margin', 'rescue'], gold: 64, relic: 'kettle', potion: 'penergy', healed: 0, kind: 'elite' };
   S.screen = 'reward';
 }
 render();
